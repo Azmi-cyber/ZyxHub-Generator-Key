@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZyxHub Key System</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+      padding: 20px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 40px 30px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+      text-align: center;
+    }
+
+    .logo {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #00d9ff, #00ff88);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 400;
+      color: #a0a0a0;
+      margin-bottom: 30px;
+    }
+
+    .key-display {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 12px;
+      padding: 20px;
+      margin: 20px 0;
+      display: none;
+    }
+
+    .key-display.show {
+      display: block;
+    }
+
+    .key-label {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .key-value {
+      font-size: 24px;
+      font-weight: 600;
+      color: #00ff88;
+      font-family: 'Courier New', monospace;
+      letter-spacing: 2px;
+    }
+
+    .expiry-message {
+      font-size: 13px;
+      color: #00d9ff;
+      margin-top: 12px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .expiry-message.show {
+      opacity: 1;
+    }
+
+    .btn {
+      background: linear-gradient(90deg, #00d9ff, #00ff88);
+      color: #1a1a2e;
+      border: none;
+      padding: 15px 40px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      width: 100%;
+      max-width: 250px;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(0, 217, 255, 0.3);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      background: #333;
+      color: #666;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .status {
+      margin-top: 20px;
+      font-size: 14px;
+      color: #ff6b6b;
+      min-height: 20px;
+    }
+
+    .loading {
+      display: none;
+      margin-top: 20px;
+    }
+
+    .loading.show {
+      display: block;
+    }
+
+    .spinner {
+      width: 30px;
+      height: 30px;
+      border: 3px solid rgba(255, 255, 255, 0.1);
+      border-top-color: #00d9ff;
+      border-radius: 50%;
+      margin: 0 auto;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .unlocked-notice {
+      background: rgba(0, 255, 136, 0.1);
+      border: 1px solid rgba(0, 255, 136, 0.3);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      color: #00ff88;
+      display: none;
+    }
+
+    .unlocked-notice.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="logo">ZyxHub</div>
+      <h1>Key System</h1>
+
+      <div class="unlocked-notice" id="unlockedNotice">
+        ✓ Ads completed! You can now generate your key.
+      </div>
+
+      <div class="key-display" id="keyDisplay">
+        <div class="key-label">Your Key</div>
+        <div class="key-value" id="keyValue">---</div>
+        <div class="expiry-message" id="expiryMessage">Key valid for 14 hours</div>
+      </div>
+
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+      </div>
+
+      <button class="btn" id="generateBtn" onclick="handleGenerate()">
+        Generate Key
+      </button>
+
+      <div class="status" id="status"></div>
+    </div>
+  </div>
+
+  <script>
+    // Linkvertise publisher ID - Replace with your actual Linkvertise publisher ID
+    const LINKVERTISE_PUBLISHER_ID = '1234567';
+    
+    // Check if user is unlocked (completed ads)
+    const urlParams = new URLSearchParams(window.location.search);
+    const isUnlocked = urlParams.get('unlock') === 'true';
+
+    const generateBtn = document.getElementById('generateBtn');
+    const keyDisplay = document.getElementById('keyDisplay');
+    const keyValue = document.getElementById('keyValue');
+    const expiryMessage = document.getElementById('expiryMessage');
+    const status = document.getElementById('status');
+    const loading = document.getElementById('loading');
+    const unlockedNotice = document.getElementById('unlockedNotice');
+
+    // Show unlocked notice if ads were completed
+    if (isUnlocked) {
+      unlockedNotice.classList.add('show');
+      // Clean URL
+      window.history.replaceState({}, document.title, '/getkey');
+    }
+
+    async function handleGenerate() {
+      // Check if user needs to complete ads first
+      if (!isUnlocked) {
+        // Redirect to Linkvertise
+        const linkvertiseUrl = `https://linkvertise.com/${LINKVERTISE_PUBLISHER_ID}?utm_source=getkey`;
+        window.location.href = linkvertiseUrl;
+        return;
+      }
+
+      // Generate key
+      await generateKey();
+    }
+
+    async function generateKey() {
+      // Show loading
+      generateBtn.disabled = true;
+      loading.classList.add('show');
+      status.textContent = '';
+
+      try {
+        const response = await fetch('/api/generate');
+        const data = await response.json();
+
+        if (data.success) {
+          keyValue.textContent = data.key;
+          keyDisplay.classList.add('show');
+          expiryMessage.classList.add('show');
+          status.textContent = '';
+        } else {
+          status.textContent = 'Error generating key. Please try again.';
+        }
+      } catch (error) {
+        status.textContent = 'Connection error. Please try again.';
+        console.error('Error:', error);
+      } finally {
+        generateBtn.disabled = false;
+        loading.classList.remove('show');
+      }
+    }
+  </script>
+</body>
+</html>
